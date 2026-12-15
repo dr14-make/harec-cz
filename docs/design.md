@@ -1,7 +1,8 @@
 # harec-cz — design
 
 A static, offline-capable study app for the Czech amateur radio exam (ČTÚ), class A (HAREC), built
-on the official question pool. Theory decks with Dyad simulations sit beside the quiz.
+on the official question pool. Beside the quiz sits a theory book: read it, interact with its
+simulations, or listen to it as audio on the go.
 
 ## Why another tool
 
@@ -14,7 +15,8 @@ What this app adds for class A:
 - formulas typeset as text (10⁶, I², R₁, ∞), not `10^6` and `I^2`;
 - every question mapped to ČTÚ's own class / subject / section / number;
 - progress that survives a new pool release;
-- tutor's notes, theory decks and simulations for the technical section.
+- a sourced theory book that explains the questions, with simulations, and audio for listening
+  with the screen off.
 
 ## The source
 
@@ -22,8 +24,9 @@ What this app adds for class A:
   26 273/2025-613, version 05/2026, edited 25. 5. 2026.
   <https://ctu.gov.cz/sites/default/files/obsah/Prukazy/amaterske_zkousky_faq_05-2026.pdf>,
   linked from <https://ctu.gov.cz/druhy-prukazu>.
-- ČTÚ publishes **only the correct answer** to each question. The exam offers three options, but
-  the wrong ones are never published (zkušební řád, Art. 11(4)).
+- ČTÚ publishes **only the correct answer** to each question. The exam offers three options with
+  exactly one correct (vyhláška 157/2005 Sb., § 5(3)), but the wrong ones are never published
+  (zkušební řád, Art. 11(4)).
 - One PDF holds both classes: 905 questions, class A 532, class N 373. Numbering restarts in
   every section; there are no global IDs. No images.
 - Class A sections (questions in pool / drawn into the test):
@@ -44,13 +47,21 @@ What this app adds for class A:
 
 ## Decisions
 
-### Scope
+### Scope and order
 
-- **Class A only for now.** Every record carries its class, so class N is a switch later. When it
-  comes, A and N stay separate records: about 20 identical stems have a different N answer.
-- **First build: parser, data, Study Mode with tutor's notes, progress, offline.** Then, in order:
-  mock exam, notes for the technical section, the callsign game, unofficial English translations
-  of questions, theory decks with simulations.
+Class A only for now. Every record carries its class, so class N is a switch later. When it comes,
+A and N stay separate records: about 20 identical stems have a different N answer.
+
+1. **First build:** parser, data, Study Mode, progress, offline, Czech and English interface.
+2. **Technical chapters** of the book (10), researched then written, with question notes linking
+   into them.
+3. **Audio pipeline** and the listening test, on those chapters.
+4. **Mock exam.**
+5. **Regulations and operating chapters.**
+6. **Callsign game.**
+7. **English content** of the book and notes.
+8. **Simulations** embedded in chapters.
+9. **Unofficial English translations** of the questions.
 
 ### Data
 
@@ -90,30 +101,78 @@ Record shape, as a sketch:
 
 ### App
 
-- **One npm workspace, on the pattern of
-  [16ESPD](https://github.com/dr14-make/16ESPD):** a VitePress site with the quiz as a Vue app,
-  and Slidev theory decks per technical section. Simulations are Vue components shared by decks
-  and tutor's notes. One Pages workflow builds both into one `dist/`.
-- **Not Slidev for the quiz.** Slidev scales a fixed 16:9 canvas (unreadable on a phone held
-  upright), its slide order is fixed at build time (no shuffle, no "mistakes only"), and speaker
-  notes are visible only in presenter mode. The quiz card plays the slide, and the tutor's note
-  that opens after answering plays the speaker note.
+- **One VitePress site**, on the pattern of [16ESPD](https://github.com/dr14-make/16ESPD)'s site
+  and Pages workflow: the quiz is a Vue app on a page, the book is Markdown chapters, and
+  simulations are Vue components embedded in chapters. No Slidev: it scales a fixed 16:9 canvas
+  (unreadable on a phone held upright), fixes slide order at build time (no shuffle, no "mistakes
+  only") and shows speaker notes only in presenter mode.
 - **Study Mode.** Pick a section; questions come unseen first, then wrong ones, then the rest,
   shuffled within each group. Filters: only mistakes, ČTÚ order. Tap an option, see right or wrong
-  at once, then the tutor's note.
+  at once, then the question's note.
 - **Progress is an answer log** in the browser: append-only entries of
   `{id, pool, chosen, correct, at}`. Seen, mastered (3 correct in a row) and weak are derived from
-  it, as are per-section progress bars and later spaced repetition. Export and import as a JSON
-  file.
+  it, as are per-section progress bars, the personal playlist and later spaced repetition. Export
+  and import as a JSON file.
 - **Offline from the start**: a PWA caching the site and `questions.json`, with a "new version,
-  reload" prompt when the data changes.
-- **Language.** Interface and notes switch between Czech and English; interface strings live in
-  one file per language. Questions always show the official Czech; an unofficial English
-  translation may show beneath them later.
-- **Notes.** One Markdown file per question, keyed by permanent ID, in both languages, each marked
-  reviewed or draft. Empty in the first build; the 135 technical questions get drafts first.
-  Regulations and operating get short per-section notes (band plan, prefixes) rather than one per
-  question.
+  reload" prompt when the data changes. Audio is cached per chapter on request, not precached.
+- **Notes.** A question's note is one or two lines plus a link to the heading in the book that
+  explains it; one Markdown file per question, keyed by permanent ID, marked reviewed or draft.
+
+### Czech and English
+
+Both languages are designed in from the first build, even where content is written in Czech
+first:
+
+- interface strings in one file per language, switched in the app;
+- every chapter, note and research-derived text exists as a Czech/English pair of files;
+- audio and the podcast feed are built per language;
+- questions always show the official Czech; an unofficial English translation may show beneath
+  them later.
+
+### Book
+
+- **The book is the main theory text.** One chapter per ČTÚ section: an opening chapter "How the
+  exam works", then class A's 19 sections, with the large ones (ČR legislation, abbreviations,
+  prefixes) split into parts of roughly 5–15 minutes of audio each.
+- **Chapters own their section's questions.** Tagging is automatic from the section; a build
+  check lists questions whose note links to no heading, as a coverage gauge.
+- **Read, interact, listen.** Simulations and tables sit in the chapter for reading. Markers in
+  the Markdown set "read only" content (simulations, tables) and "listen only" content (a spoken
+  description of a figure, a table read as sentences), so the audio stands on its own.
+- **Personal playlist.** The chapters with at least one question not yet mastered, in book order;
+  a chapter drops out once all its questions are mastered.
+
+### Research
+
+- **A research note per chapter before any prose**, in `docs/research/`: the facts each question
+  needs, with primary-source citations, and any reusable material with its licence. Reviewed
+  before the chapter is written.
+- Primary sources: ITU Radio Regulations, CEPT T/R 61-01 and T/R 61-02, vyhláška 157/2005 Sb.,
+  zákon 127/2005 Sb., ČTÚ's frequency allocation plan, the IARU Region 1 band plan; ČRK material.
+- **Chapters are written fresh from the note** and end with a source list.
+  [50ohm.de](https://github.com/DARC-e-V/50ohm-contents-dl) content (CC BY 4.0) is adapted with
+  credit where it fits Czech rules. Copyrighted textbooks are used to check facts, never copied.
+
+### Audio
+
+- **Generated at build time in CI**, never by the browser's speech API (it stops when the screen
+  locks and has no lock-screen controls). Only chapters whose text changed are regenerated,
+  cached by text hash; audio is deployed with the Pages artifact, not committed.
+- **Pipeline:** Markdown → spoken-form script → engine adapter → one m4a file per chapter. The
+  spoken-form step is driven by a versioned lexicon with tests on tricky sentences:
+  - units with Czech numeral agreement ("10 kΩ" → "deset kiloohmů");
+  - formulas as sentences ("P = I²·R" → "P se rovná I na druhou krát R");
+  - bands ("80 m" → "pásmo osmdesát metrů");
+  - Q codes and abbreviations spelled out;
+  - callsigns in the Czech spelling alphabet ("OK1ABC" → "Otakar Karel jedna Adam Božena Cyril").
+- **Engine is a setting, chosen by a listening test** on the first technical chapter: Azure
+  (neural and HD Czech voices, 0.5M characters a month free), Google Chirp 3 HD (1M a month free)
+  and Piper `cs_CZ-jirka-medium` (CC0, no account). Piper stays the fallback CI can run without
+  a key. Cloud keys live in Actions secrets. Each episode states it is an AI voice.
+- **Listening:** an in-app player with lock-screen controls (Media Session) that plays the
+  personal playlist, with per-chapter offline download; and a public podcast feed per language
+  with every chapter in book order (GitHub Pages serves the byte ranges podcast apps need).
+  About 175 MB per language at 48 kbps mono.
 
 ### Later features, settled in outline
 
@@ -122,15 +181,16 @@ Record shape, as a sketch:
 - **Callsign game**: spell a generated callsign (`OK1ABC`, `DL5XY/p`) word by word against a
   timer, tapping options or typing, Czech or international. Streaks and best time stored locally;
   every spelled letter counts toward that letter's card.
-- **Simulations.** About 33 technical questions gain from a Dyad circuit model (DC circuits,
-  diodes and Zener, reactance and phase, LC resonance, rectifier, π filter, oscillator, meters,
-  matching); about 25 more from a plain JS visual (modulation, aliasing, superhet arithmetic, SWR,
-  antenna patterns). Per model, choose live WASM or results precomputed into JSON: the one Dyad
-  WASM module built so far is 14.4 MB, heavy for a phone.
+- **Simulations** in chapters. About 33 technical questions gain from a Dyad circuit model (DC
+  circuits, diodes and Zener, reactance and phase, LC resonance, rectifier, π filter, oscillator,
+  meters, matching); about 25 more from a plain JS visual (modulation, aliasing, superhet
+  arithmetic, SWR, antenna patterns). Per model, choose live WASM or results precomputed into
+  JSON: the one Dyad WASM module built so far is 14.4 MB, heavy for a phone.
 
 ## Licensing
 
 - Code: MIT.
-- Notes, decks, errata, overrides and generated content: CC BY 4.0.
+- Book, notes, research notes, errata, overrides, generated cards and audio: CC BY 4.0, crediting
+  adapted CC BY sources such as 50ohm.de.
 - ČTÚ question text: credited to ČTÚ with its reference number; no licence claimed. It is plausibly
   an official work excluded from copyright (zákon 121/2000 Sb., § 3), not confirmed.
