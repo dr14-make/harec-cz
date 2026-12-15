@@ -131,6 +131,10 @@ first:
 
 ### Book
 
+- **Two audiences.** The book prepares for the exam and also serves as an introduction to radio
+  for anyone interested, with no background assumed. Chapters explain from zero, and a few
+  beginner chapters not tied to a ČTÚ section may precede the exam chapters; the book outline
+  research decides which.
 - **The book is the main theory text.** One chapter per ČTÚ section: an opening chapter "How the
   exam works", then class A's 19 sections, with the large ones (ČR legislation, abbreviations,
   prefixes) split into parts of roughly 5–15 minutes of audio each.
